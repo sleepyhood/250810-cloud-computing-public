@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CloudFront CDN Lab — Week 10</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <!--
+    업로드 시 권장 메타데이터(HTTP 헤더):
+      Cache-Control: max-age=3600, public
+    CloudFront 테스트 팁:
+      - index.html 수정 후 파일명을 바꾸지 않으면, 캐시 무효화(invalidation) 또는 객체 버저닝을 사용하세요.
+  -->
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <strong>CloudFront CDN Lab</strong>
+      <nav>
+        <a href="./">Home</a>
+        <a href="not-exists.html">404 Test</a>
+        <a href="https://aws.amazon.com/cloudfront/" target="_blank" rel="noreferrer noopener">Docs</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <img src="assets/img/cloudfront.png" alt="CDN edge nodes connected to an origin (generic icon)" />
+      <h1>CloudFront + S3 정적 웹 호스팅</h1>
+      <p>
+        이 페이지는 10주차 실습용 정적 사이트 예시입니다. S3 정적 호스팅으로 먼저 검증한 뒤,
+        CloudFront 배포 도메인(<code>xxxx.cloudfront.net</code>)에서도 정상 동작을 확인하세요.
+      </p>
+      <div class="cta">
+        <a class="btn" href="not-exists.html">의도적 404 페이지 보기</a>
+        <a class="btn outline" href="error.html">error.html 직접 열기</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article>
+        <h2>구조</h2>
+        <ul>
+          <li><code>index.html</code>, <code>error.html</code>, <code>styles.css</code>, <code>/img/*</code></li>
+          <li>S3 버킷: <code>cc-w10-cf-site-&lt;unique&gt;</code></li>
+          <li>S3 정적 웹 호스팅: Index = <code>index.html</code>, Error = <code>error.html</code></li>
+        </ul>
+      </article>
+      <article>
+        <h2>캐시 전략</h2>
+        <ul>
+          <li>정적 자산(CSS/이미지): <code>Cache-Control: max-age=86400</code></li>
+          <li>HTML: <code>Cache-Control: max-age=300</code> (짧게)</li>
+          <li>수정 후 즉시 반영: CloudFront <em>Invalidations</em> 사용</li>
+        </ul>
+      </article>
+      <article>
+        <h2>보안</h2>
+        <ul>
+          <li>초기 실습은 최소 공개 버킷 정책 → 검증 완료 후 OAC 전환</li>
+          <li>퍼블릭 링크를 수업 외 공유하지 않기</li>
+        </ul>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <small>Week 10 • CloudFront Lab • v1.0</small>
+    </div>
+  </footer>
+</body>
+</html>

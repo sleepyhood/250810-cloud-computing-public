@@ -1,72 +1,151 @@
-## 👋 소개
+# AWS Cloud Computing & ML Inference API Pipeline (15-Week Curriculum)
 
-**\[클라우드 컴퓨팅 이해]** 는 AWS를 활용한 **클라우드 기초/아키텍처/배포 자동화/데이터** 에 초점을 맞춘 실습 중심 강의입니다.
-이 저장소는 **수업 공지, 실습 전 준비사항, 공개 가능한 예제** 와 같은 **안내 자료만**을 포함합니다.
+> **고등교육기관(대학) 대상 AWS 클라우드 컴퓨팅 및 머신러닝 추론 서빙 15주차 실습 커리큘럼**  
+> 기획 · 교안 및 스크립트 집필 · 실습 스타터 킷 개발 · 강의 녹화 완수
 
-## 🎯 수강 대상(개요)
+[![AWS](https://img.shields.io/badge/AWS-Cloud_Infra-232F3E?logo=amazon-aws&logoColor=white)](https://aws.amazon.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Docker](https://img.shields.io/badge/Docker-Container-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 
-- AWS 기초를 학습하거나 **\[예: 서버리스/컨테이너/네트워킹/보안]** 영역을 체계적으로 익히고 싶은 분
-- 실무 프로젝트/포트폴리오에 AWS를 적용하려는 개발자/학생/강사
+---
 
-## 📦 저장소 구성(공개 범위)
+> [!NOTE]
+> **저작권 및 비밀유지(NDA) 준수 안내**  
+> 본 저장소는 수탁 교육 기관과의 저작권 및 비밀유지 협약(NDA)을 준수하기 위해 **고객사명(학교명), 평가 문항 및 시험 문제, 공식 강의 영상 원본을 제외**하고, 엔지니어링 역량 증빙을 위해 **직접 독자 설계한 인프라 아키텍처 다이어그램, 15주차 실습 커리큘럼 로드맵 요약, 오픈소스 실습용 스타터 코드**만을 독립적으로 재구성한 클린룸(Clean-room) 공개 저장소입니다.
 
+---
+
+## 1. 종합 시스템 아키텍처 (End-to-End Infrastructure)
+
+비전공자 및 학부생이 따라올 수 있도록 단순 인스턴스 생성을 넘어, **VPC 서브넷 격리, 보안 그룹 포트 제어, IAM 최소 권한 원칙, 컨테이너 기반 마이크로서비스 서빙**까지 유기적으로 학습할 수 있도록 설계된 표준 프로덕션 인프라 아키텍처입니다.
+
+```mermaid
+flowchart TB
+    subgraph ClientZone ["클라이언트 영역 (Client Layer)"]
+        Browser["웹 브라우저 / Swagger UI (/docs)"]
+        Curl["HTTP Client (curl / Client Apps)"]
+    end
+
+    subgraph AWS ["AWS Cloud (ap-northeast-2 서울 리전)"]
+        subgraph VPC ["Custom VPC (10.0.0.0/16)"]
+            IGW["Internet Gateway (인터넷 게이트웨이)"]
+            
+            subgraph PublicSubnet ["Public Subnet (10.0.1.0/24)"]
+                SG["Security Group\n(Inbound: 80, 8000, 22)"]
+                
+                subgraph EC2 ["EC2 인스턴스 (Ubuntu 22.04 LTS)"]
+                    subgraph Docker ["Docker Container (가상 격리 환경)"]
+                        Nginx["Nginx Reverse Proxy (선택)"]
+                        ASGI["Uvicorn ASGI Server"]
+                        FastAPI["FastAPI App\n(/predict, /health)"]
+                        Pipeline["NLP 직렬화 모델 파이프라인\n(TfidfVectorizer + LogisticRegression)"]
+                    end
+                end
+            end
+
+            subgraph PrivateSubnet ["Private Subnet (10.0.2.0/24)"]
+                RDS[("Amazon RDS (MySQL)\nAPI 호출 로그 및 메타데이터 저장")]
+            end
+        end
+
+        S3[("Amazon S3 Bucket\n모델 아티팩트 (best_model.pkl, meta.json)")]
+        IAM["IAM Role (Instance Profile)\nAmazonS3ReadOnlyAccess"]
+    end
+
+    Browser -->|HTTP:8000 / JSON| IGW
+    Curl -->|HTTP:8000 / JSON| IGW
+    IGW --> SG
+    SG --> Nginx
+    Nginx --> ASGI
+    ASGI --> FastAPI
+    FastAPI --> Pipeline
+    IAM -.->|인증 정보 없이 안전한 접근| EC2
+    Pipeline -.->|컨테이너 시작 시 모델 동기화| S3
+    FastAPI -.->|트래픽 로그 비동기 기록| RDS
 ```
-.
-├─ README.md                  # 공개 안내(본 문서)
+
+---
+
+## 2. 15주차 종합 실습 커리큘럼 로드맵
+
+학부 15주 정규 학기 동안 **인프라 기초 ➔ 관리형 서비스 ➔ ML 모델 서빙 ➔ 컨테이너 배포**의 4단계로 체계화된 로드맵입니다.
+
+| 단계 | 주차 | 핵심 학습 주제 | 주요 기술 스택 | 실습 과제 및 엔지니어링 산출물 |
+| :--- | :---: | :--- | :--- | :--- |
+| **Phase 1<br>클라우드 기초 & 인프라** | **1주차** | 클라우드 패러다임과 서버 아키텍처 | Server Architecture | On-Premise vs Cloud 장단점 및 TCO 비용 비교 |
+| | **2주차** | 클라우드 서비스 모델 비교 (IaaS / PaaS / SaaS) | Cloud Service Models | 서비스 모델별 책임 공유 모델(Shared Responsibility) 분석 |
+| | **3주차** | CSP 비교 및 AWS 콘솔 인터페이스 탐색 | AWS Management Console | AWS 글로벌 인프라(리전/AZ) 구조 및 루트 계정 MFA 보안 |
+| | **4주차** | AWS Global Infra & IAM 거버넌스 | AWS IAM, Least-Privilege | IAM 사용자·그룹 생성 및 세분화된 JSON 정책(Policy) 할당 |
+| | **5주차** | 가상 컴퓨팅 인프라 (EC2) 구축 | Amazon EC2, Ubuntu, SSH | 키페어 발급, 보안 그룹(Inbound) 설정, SSH 원격 쉘 제어 |
+| | **6주차** | 객체 스토리지 (S3) 및 웹 호스팅 | Amazon S3, Bucket Policy | S3 버킷 권한 제어, 정적 웹사이트 호스팅 파이프라인 |
+| **Phase 2<br>데이터 & 서버리스** | **7주차** | 클라우드 데이터베이스 (RDS vs DynamoDB) | Amazon RDS (MySQL), DynamoDB | VPC 내부 EC2 인스턴스에서 RDS 데이터베이스 접속 실습 |
+| | **8주차** | 중간 평가 및 인프라 설계 리뷰 | Architecture Review | 중간 실습 역량 점검 및 인프라 구성 검증 |
+| | **9주차** | 이벤트 기반 서버리스 아키텍처 (Lambda) | AWS Lambda, S3 Event Trigger | S3 객체 업로드 시 자동 실행되는 트리거 함수 구현 |
+| | **10주차** | 글로벌 엣지 캐싱 및 가속 (CloudFront) | Amazon CloudFront (CDN) | S3 오리진 연동 엣지 캐싱 및 캐시 무효화(Invalidation) |
+| **Phase 3<br>AI 모델 서빙 & API** | **11주차** | 머신러닝 파이프라인 직렬화 (Serialization) | Scikit-learn, TF-IDF, Pickle | NSMC 한국어 감성 분석 모델 학습 및 `best_model.pkl` 직렬화 |
+| | **12주차** | 마이크로서비스 프로토타입 (Flask) | Flask, RESTful API | 단일 텍스트 입력 기반 감성 예측 `/predict` API 구현 |
+| | **13주차** | 비동기 고성능 REST API 개발 (FastAPI) | FastAPI, Pydantic, Swagger | Pydantic 입출력 검증, `/predict/batch`, 자동 대화형 문서화 |
+| **Phase 4<br>컨테이너 배포 & 결산** | **14주차** | 컨테이너 패키징 및 클라우드 배포 | Docker, Uvicorn, Nginx, EC2 | 경량 Dockerfile 빌드, EC2 프로덕션 포트 바인딩 및 서빙 |
+| | **15주차** | 기말 종합 프로젝트 평가 & 아키텍처 결산 | End-to-End Evaluation | 클라이언트-VPC-EC2-S3-RDS 종합 파이프라인 완수 |
+
+---
+
+## 3. 공개 실습 저장소 구성 (`practical-labs/`)
+
+본 저장소에는 각 주차별 핵심 인프라 및 API 실습을 바로 재현해 볼 수 있는 독립된 스타터 킷이 포함되어 있습니다.
+
+```text
+practical-labs/
+├── week06-s3-hosting/       # S3 버킷 권한 및 정적 웹 호스팅 실습
+├── week09-lambda-trigger/   # S3/DynamoDB 이벤트 연동 서버리스 Lambda 핸들러
+├── week10-cloudfront-cdn/   # S3 오리진 연결 CloudFront CDN 엣지 캐싱 및 캐시 무효화
+├── week11-ml-serialization/ # Scikit-learn TF-IDF 감성 분석 파이프라인 직렬화 (Pickle)
+├── week12-flask-api/        # Flask 기반 동기식 REST API 프로토타입 (/predict)
+├── week13-fastapi/          # FastAPI 비동기 고성능 REST API & Swagger UI 자동화
+└── week14-aws-deploy/       # Docker 컨테이너 패키징 및 AWS EC2 배포 파이프라인
 ```
 
-## 🔒 비공개 자료 접근
+### 핵심 실습 빠른 시작 (Week 13 & 14 FastAPI / Docker)
 
-- 강의 슬라이드, 강사용 해설, 과제 정답, 모델 해설, 전체 데이터셋 등은 **공개 저장소에 포함되지 않습니다**.
+실습 디렉터리(`practical-labs/week13-fastapi` 또는 `practical-labs/week14-aws-deploy`)로 이동하여 실행합니다:
 
-## 🧰 사전 준비(필수/권장)
+```bash
+# 1. 가상환경 구성
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
-1. **AWS 계정** (개인/회사 교육용 서브계정 권장)
+# 2. 의존성 설치
+pip install -r requirements.txt
 
-   - **루트 계정 직접 사용 금지**, 실습용 **IAM 사용자/역할** 생성(최소 권한 원칙).
+# 3. 로컬 Uvicorn 개발 서버 실행
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
-2. **CLI & 도구(일반 권고)**
+# 4. 브라우저에서 대화형 Swagger API 문서 확인
+# http://127.0.0.1:8000/docs
+```
 
-   - AWS CLI v2, Git, Python/Node.js **중 강의에서 사용하는 도구만** 설치
-   - 로컬 OS: macOS, Linux, 또는 WSL(Windows)
-   - (선택) Docker, CDK/SAM/Amplify 등은 **강의 지시에 따름**
+### Docker 컨테이너 프로덕션 빌드 및 배포
 
-3. **비용 유의**
+```bash
+# Docker 이미지 빌드
+docker build -t sentiment-inference-api:latest .
 
-   - 클라우드 리소스는 실제 과금이 발생할 수 있습니다. **실습 종료 후 반드시 정리(삭제)** 하세요.
+# 컨테이너 실행 (백그라운드, 8000 포트 바인딩)
+docker run -d -p 8000:8000 --name ml-api sentiment-inference-api:latest
 
-4. **사전지식(개요)**
+# API 상태 확인
+curl -s http://127.0.0.1:8000/health
+# {"status":"healthy","model_version":"1.0.0"}
+```
 
-   - 기본 Linux 쉘, Git, 네트워킹·보안 기초가 있으면 유리합니다. 세부 선수지식은 수업 공지 참고.
+---
 
-## 🗓 진행 방식(개요만 공개)
+## 4. 엔지니어링 핵심 설계 포인트
 
-- 강의는 **온라인** 으로 진행됩니다.
-- 세부 커리큘럼, 과제, 평가 기준은 **등록자 페이지**에서 확인하세요.
-
-## 🧯 보안 & 책임
-
-- 이 저장소에는 **개인정보·비밀키·자격증명·내부 시스템 정보**가 포함되지 않습니다. PR 시 민감정보를 올리지 마세요.
-- 실습으로 생성되는 모든 클라우드 리소스는 **본인 책임 하에 관리/삭제**해야 하며, **과금, 보안 사고**에 대해 강의 제공자는 책임지지 않습니다.
-
-## 🙌 기여 & 이슈
-
-- 오탈자/버그/문의는 **GitHub Issues** 로 남겨주세요.
-
-- PR은 **공개 가능한 범위**(오탈자, 스크립트 개선, 문서화)만 받습니다. 강의 본문/정답/슬라이드 추가는 거절됩니다.
-
-## 📜 라이선스
-
-- 본 저장소의 라이선스는 **MIT** 입니다.
-- 슬라이드/해설/문항/데이터 등 비공개 콘텐츠의 저작권은 **\[저작권자]** 에게 있으며 별도 약관이 우선합니다.
-
-## ❓FAQ (공개 범위)
-
-**Q. 전체 강의 자료를 받을 수 있나요?**
-A. 비공개입니다. 수강 등록자에게만 **\[배포 경로]** 로 제공됩니다.
-
-**Q. 강의 난이도/세부 커리큘럼은?**
-A. 개요만 공개되며, 상세 내용은 등록자 페이지에서 확인 가능합니다.
-
-**Q. 비용이 발생하나요?**
-A. AWS 리소스 사용 시 비용이 발생할 수 있습니다. 과금 방지를 위해 실습 종료 후 리소스를 반드시 정리하세요.
+1. **보안 분리와 최소 권한 (Least Privilege)**:
+   - EC2 인스턴스에 AWS Secret Key를 직접 하드코딩하지 않고, **IAM Role(인스턴스 프로파일)**을 부여하여 S3 아티팩트에 안전하게 접근하도록 설계.
+2. **개발 환경의 독립성 보장**:
+   - Week 11 머신러닝 훈련 산출물이 없더라도 실습을 진행할 수 있도록, 경량 Dummy Fallback 모델을 내장하여 **실습 중단(Block) 현상을 원천 방지**.
+3. **타입 안전성과 자동 문서화**:
+   - Pydantic 스키마를 통해 런타임 이전 데이터 유효성을 엄격히 검증하고, Swagger UI(`/docs`)를 통해 프론트엔드 연동 용이성 확보.
